@@ -139,6 +139,7 @@ const fresh=()=>({basic:base(),
  show:mk(s=>{s.W=1080;s.pad=84;s.b.size=20;s.b.lh=165;s.b.gap=33;s.b.just=false;s.b.brk='keep-all';s.t.size=48;s.t.lh=126;s.s.size=48;s.s.lh=126;s.cal='left';s.cs=20;s.ratio=.8}),
  vert:mk(s=>{s.W=900;s.b.font=s.t.font=s.s.font='nm';s.b.lh=200;s.b.gap=14;s.b.ls=0;s.cal='left'})});
 const blank=()=>({t:'',s:'',b:'<p><br></p>',t2:'',b2:'<p><br></p>',n:'',m:'',showT:false});
+let icon='';const APP=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let M=fresh(),D=blank(),H=[],C=['',''];const AV=['#c9d3da','#dccfc6','#cfd8c8','#d8cbd8','#d9d6c2','#c8c8c8'];
 let mode='basic',tab='text',tgt='b',tool='',S=M.basic,range=null,k=1;
 const FF={pt:'var(--pt)',nm:'var(--nm)'};
@@ -297,7 +298,8 @@ box(){const when=n=>{const d=new Date(n),p=x=>String(x).padStart(2,'0');return`$
  const it=(x,bs,st)=>`<div class="it col"><div>${esc(x.name)}<small>${MODES[x.mode]||''}, ${st||when(x.t)}</small></div><div class="seg">${bs.map(([a,l])=>`<button class="b" data-a="${a}" data-id="${esc(x.id)}">${l}</button>`).join('')}</div></div>`;
  return `<div class="in2"><div class="hd2">쓰던 글</div><p class="nt">쓰는 동안 자동으로 저장돼요.</p><div class="seg"><button class="b on" data-a="new">새로 쓰기</button></div>${LS.docs.map(x=>x.id==cur?it(x,[['deld','삭제']],'지금 쓰는 중'):it(x,[['open','이어서 쓰기'],['deld','삭제']])).join('')}
  <h2>프리셋</h2><p class="nt">지금 설정과 글, 사진, 스티커를 통째로 저장해요.</p><input class="txt" id="pn" maxlength="40" placeholder="프리셋 이름" aria-label="프리셋 이름"><div class="seg"><button class="b on" data-a="addp">프리셋 저장</button></div>${LS.presets.map(x=>it(x,[['load','불러오기'],['style','설정만 적용'],['down','다운로드'],['delp','삭제']])).join('')}
- <h2>파일</h2><p class="nt">전부 다운로드하면 쓰던 글과 프리셋이 파일 하나에 다 들어가요.</p><div class="seg"><button class="b" data-a="all">전부 다운로드</button><label class="b file">파일 올리기<input type="file" id="imp" accept=".json,application/json" aria-label="파일 올리기"></label></div></div>`}};
+ <h2>파일</h2><p class="nt">전부 다운로드하면 쓰던 글과 프리셋이 파일 하나에 다 들어가요.</p><div class="seg"><button class="b" data-a="all">전부 다운로드</button><label class="b file">파일 올리기<input type="file" id="imp" accept=".json,application/json" aria-label="파일 올리기"></label></div>
+ <h2>홈 화면 아이콘</h2><p class="nt">${APP?'이미 추가한 앱의 아이콘은 여기서 못 바꿔요. 전부 다운로드로 백업한 다음, 사파리에서 아이콘을 고르고 다시 추가해 주세요.':'홈 화면에 추가하기 전에 골라 주세요. 고른 다음 공유 버튼에서 홈 화면에 추가를 누르면 돼요.'}</p>${APP?'':`<div class="row">${icon?`<img alt="고른 아이콘" src="${icon}" style="width:60px;height:60px;border-radius:14px;flex:none;border:1px solid var(--line)">`:''}<label class="b file">${icon?'아이콘 바꾸기':'사진 고르기'}<input type="file" id="ico" accept="image/*" aria-label="홈 화면 아이콘 사진 고르기"></label></div>`}</div>`}};
 function panel(){$('#panel').innerHTML=P[tab]()}
 let raf=0;const soon=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
 function nav(){$('#modes').innerHTML=Object.entries(MODES).map(([a,l])=>`<button data-m="${a}" class="${mode==a?'on':''}">${l}</button>`).join('');$('#tabs').innerHTML=Object.entries(TABS).map(([a,l])=>`<button data-tab="${a}" class="${tab==a?'on':''}">${l}</button>`).join('')}
@@ -344,6 +346,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.p){set(d.p,+t.value);t.nextElementSibling.textContent=t.value+d.u;soon()}else if(d.c&&t.type=='color'){set(d.c,t.value);soon()}
  else if(d.e)sync(t);else if(t.id=='hbgin'){S.html=t.value;soon()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id=='hlc')wrap('background:'+t.value,'hl');if(t.id=='fcc')wrap('color:'+t.value);
+ if(t.id=='ico'&&t.files[0]){pickIcon(t.files[0]);t.value=''}
  if(t.id=='imp'&&t.files[0]){importFile(t.files[0]);t.value=''}
  if(t.dataset.f&&t.files[0]){const f=t.dataset.f,file=t.files[0],T=S;t.value='';toData(file,f=='stk'?1400:/^c\d/.test(f)?500:2600,f!='stk').then(u=>{if(/^c\d/.test(f))C[f[1]]=u;else if(f=='stk'){T.stk.push({src:u,x:50,y:50,w:Math.round(T.W*.22),rot:0,op:100,up:true});sel=T.stk.length-1}else T[f]=u;panel();draw();touch()}).catch(()=>toast('이 사진은 열 수 없어요. 다른 사진으로 해 주세요'))}});
 document.addEventListener('paste',e=>{const x=e.target.closest?.('.ed')||edOf();if(!x||e.target.closest?.('input,textarea'))return;e.preventDefault();
@@ -416,6 +419,10 @@ async function boxClick(b,d){if(b.id=='dclose'){$('#dlg').hidden=true;return}if(
  await saveNow();await lists();
  }catch(e){toast('저장 공간을 쓸 수 없어요. 사파리 개인정보 보호 모드라면 꺼 주세요')}}
 
+// ---------- 홈 화면 아이콘 (이 기기에서만) ----------
+function setIcon(d){icon=d;document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(e=>e.remove());if(!d)return;const l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute('sizes','180x180');l.href=d;document.head.append(l)}
+async function pickIcon(file){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();const w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,180,180);x.drawImage(im,(w-m)/2,(h-m)/2,m,m,0,0,180,180);setIcon(c.toDataURL('image/png'));try{localStorage.setItem('icon',icon)}catch{}panel()}catch{toast('이 사진은 열 수 없어요. 다른 사진으로 해 주세요')}finally{URL.revokeObjectURL(u)}}
+
 // ---------- 이미지로 저장 ----------
 const DC=new Map();async function dataOf(u){if(DC.has(u))return DC.get(u);const r=await fetch(u,{mode:'cors',credentials:'omit'});if(!r.ok)throw 0;const b=await r.blob(),v=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});DC.set(u,v);return v}
 async function fontCss(root){const need=new Map();
@@ -448,6 +455,7 @@ async function saveImg(){if(busy)return;busy=true;sel=-1;frame();const m=$('#dms
  try{const o=await shot();ready={b:o.b,name:`${safe(autoName())} ${day()}.png`};if(i.src)URL.revokeObjectURL(i.src);i.src=URL.createObjectURL(o.b);i.hidden=s.hidden=false;m.textContent=[o.miss?`HTML 안의 바깥 사진 ${o.miss}개는 그 사이트가 막아 둬서 빠졌어요.`:'',o.fm?'폰트를 다 못 받았어요. 인터넷을 확인하고 다시 해 주세요.':''].join(' ')||'다 됐어요.';
   if(!o.miss&&!o.fm&&!$('#dlg').hidden)await sendImg()}catch(e){console.error(e);m.textContent='이미지를 만들지 못했어요. 다시 한 번 해 주세요.'}busy=false}
 
+try{const v=localStorage.getItem('icon')||'';if(img(v))setIcon(v)}catch{}
 (async()=>{nav();panel();draw();document.fonts.addEventListener('loadingdone',soon);try{navigator.storage?.persist?.()}catch{}
  try{let id='';try{id=localStorage.getItem('cur')||''}catch{}const x=id&&await one('docs',id);if(x)apply(x,id);else{const L=(await all('docs')).sort((a,b)=>b.t-a.t)[0];L?apply(L,L.id):newDoc()}await lists()}
  catch(e){toast('이 브라우저에서는 저장이 안 돼요. 개인정보 보호 모드라면 꺼 주세요')}})();
