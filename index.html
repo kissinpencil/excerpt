@@ -32,7 +32,8 @@ h1{font-size:14px;font-weight:700;margin:0;flex:none}
 <header><h1>발췌기</h1><nav id="modes" aria-label="모드"></nav><button class="b ic" id="undo" aria-label="되돌리기" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><button class="b ic" id="redo" aria-label="다시 실행" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5.5 5.5 0 0 0 0 11h3"/></svg></button><button class="b" id="dark" aria-pressed="false">다크모드</button><button class="b" id="save">이미지 저장</button></header>
 
 <style>
-#stage{background:var(--stage);overflow:auto;padding:28px;position:relative}
+#stage{background:var(--stage);overflow:auto;padding:28px;position:relative;touch-action:pan-x pan-y;overscroll-behavior:contain}
+#stage.ph .box{touch-action:none;cursor:grab}
 #fit{margin:auto;position:relative}
 #over{position:sticky;top:0;z-index:2;width:max-content;margin:0 auto 10px;background:#111;color:#fff;padding:6px 12px;border-radius:8px}
 #frm{position:absolute;z-index:5;border:1.5px solid #111;box-shadow:0 0 0 1px #fff;cursor:grab;touch-action:none}
@@ -48,7 +49,7 @@ h1{font-size:14px;font-weight:700;margin:0;flex:none}
 .in{position:relative;display:flex;height:100%}
 .main{flex:1;display:flex;flex-direction:column}
 .ph{flex:none;display:flex;flex-direction:column}
-.box{position:relative;overflow:hidden;flex:none;cursor:grab;touch-action:none}
+.box{position:relative;overflow:hidden;flex:none}
 .box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .tx>p,.tx>.ln,.tx>div{margin:0}
 .tx,.cr{position:relative}.tx{white-space:pre-wrap;transform-origin:0 0;flex:none}
@@ -272,12 +273,23 @@ function draw(){
  // 코멘트: 마지막 줄 바로 아래(세로 모드는 왼쪽)에 맞춰 놓기
  const cr=c.getBoundingClientRect();c.querySelectorAll('.cm').forEach(e=>{const L=[...e.getClientRects()].pop(),g=getComputedStyle(e);if(!L)return;const m=document.createElement('div');m.className='cmt';m.textContent=e.dataset.c;m.style.cssText=`left:${(L.left-cr.left)/k}px;top:${((V?L.top:L.bottom)-cr.top)/k}px;font-size:${parseFloat(g.fontSize)*.55}px;color:${g.color.replace(/^rgb\((.*)\)$/,'rgba($1,.65)')};${V?'writing-mode:vertical-rl;transform:translateX(-100%)':''}`;c.append(m)});
  // 폰트가 늦게 와서 줄이 달라졌으면 다시 맞추기
- const sig=()=>[c.offsetWidth,c.offsetHeight,...[...c.querySelectorAll('.cm,.in>*')].flatMap(e=>{const q=e.getBoundingClientRect();return[q.left/k|0,q.width/k|0]})].join(),s0=sig(),k0=k;moved=()=>k!=k0||sig()!=s0;clearTimeout(ftm);const again=n=>{ftm=setTimeout(()=>{if(moved())soon();else if(n)again(n-1)},350)};again(5);
- const bx=$('.box');if(bx)bx.onpointerdown=e=>{let X=e.clientX,Y=e.clientY;bx.setPointerCapture(e.pointerId);bx.onpointermove=m=>{const r=bx.getBoundingClientRect(),q=v=>Math.max(0,Math.min(100,v));S.x=q(S.x-(m.clientX-X)/r.width*100);S.y=q(S.y-(m.clientY-Y)/r.height*100);X=m.clientX;Y=m.clientY;const im=$('img',bx);im.style.objectPosition=im.style.transformOrigin=S.x+'% '+S.y+'%'};bx.onpointerup=()=>{bx.onpointermove=null;if(tab=='photo')panel()}};
+ const sig=()=>[c.offsetWidth,c.offsetHeight,...[...c.querySelectorAll('.cm,.in>*')].flatMap(e=>{const q=e.getBoundingClientRect();return[Math.round((q.left-c.getBoundingClientRect().left)/k/3),Math.round(q.width/k/3)]})].join(),s0=sig();moved=()=>!pin&&sig()!=s0;clearTimeout(ftm);const again=n=>{ftm=setTimeout(()=>{if(moved())soon();else if(n)again(n-1)},350)};again(5);
+ const bx=$('.box');if(bx)bx.onpointerdown=e=>{if(pin||!$('#stage').classList.contains('ph'))return;let X=e.clientX,Y=e.clientY;bx.setPointerCapture(e.pointerId);bx.onpointermove=m=>{if(pin)return;const r=bx.getBoundingClientRect(),q=v=>Math.max(0,Math.min(100,v));S.x=q(S.x-(m.clientX-X)/r.width*100);S.y=q(S.y-(m.clientY-Y)/r.height*100);X=m.clientX;Y=m.clientY;const im=$('img',bx);im.style.objectPosition=im.style.transformOrigin=S.x+'% '+S.y+'%'};bx.onpointerup=()=>{bx.onpointermove=null;if(tab=='photo')panel()}};
 }
-function fit(){const c=$('#card'),s=$('#stage'),w=c.offsetWidth,h=c.offsetHeight,mob=innerWidth<=820,p=mob?28:56,kw=Math.min((s.clientWidth-p)/w,1);
+// 미리보기 확대: 두 손가락으로 벌리기, 두 번 톡톡, 컴퓨터는 Ctrl+휠 (카드와 저장 이미지는 그대로)
+let pz=1,k0=1,kW=1,pin=null,tap=null;const zMax=()=>Math.max(4,1.5/k0);
+function zoomTo(z,x,y,ax=x,ay=y){const s=$('#stage'),f=$('#fit').getBoundingClientRect(),u=(ax-f.left)/k,v=(ay-f.top)/k;pz=z;fit();const g=$('#fit').getBoundingClientRect();s.scrollLeft+=g.left+u*k-x;s.scrollTop+=g.top+v*k-y}
+{const s=$('#stage'),two=e=>e.touches.length==2&&![...e.touches].some(q=>q.target.closest?.('#frm,.stk')),I=e=>{const [a,b]=e.touches;return[Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2]};
+s.addEventListener('touchstart',e=>{tap&&(tap.n=e.touches.length>1?0:tap.n);if(two(e)){e.preventDefault();const [d,x,y]=I(e);pin={d,z:pz,x,y}}},{passive:false});
+s.addEventListener('touchmove',e=>{if(!pin||e.touches.length<2)return;if(e.cancelable)e.preventDefault();const [d,x,y]=I(e);zoomTo(pin.z*d/pin.d,x,y,pin.x,pin.y);pin.x=x;pin.y=y},{passive:false});
+for(const n of['touchend','touchcancel'])s.addEventListener(n,e=>{if(pin&&e.touches.length<2){pin=null;tap=null}});
+s.addEventListener('gesturestart',e=>e.preventDefault());
+s.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomTo(pz*Math.exp(-e.deltaY*.01),e.clientX,e.clientY)},{passive:false});
+let dn=null;s.addEventListener('pointerdown',e=>{dn=e.isPrimary&&!e.target.closest('#frm,.stk')?[e.clientX,e.clientY]:null});
+s.addEventListener('pointerup',e=>{if(!dn||pin||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8){tap=null;return}const t=Date.now();if(tap&&t-tap.t<320&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<30){tap=null;zoomTo(pz>1.05?1:Math.max(2,kW/k0),e.clientX,e.clientY)}else tap={t,x:e.clientX,y:e.clientY}})}
+function fit(){const c=$('#card'),s=$('#stage'),w=c.offsetWidth,h=c.offsetHeight,mob=innerWidth<=820,p=mob?28:56,kw=Math.min((s.offsetWidth-p)/w,1);
  // 휴대폰: 미리보기 칸이 카드 높이를 따라가고, 화면 절반을 넘으면 카드를 줄여서 전부 보여주기
- const max=mob?innerHeight*.48-p:s.clientHeight-p;k=Math.max(Math.min(kw,max/h),kw*.4,.03);s.style.height=mob?Math.min(h*k,max)+p+'px':'';c.style.zoom=ZM;c.style.transform=`scale(${k/ZM})`;c.style.setProperty('--k',k);$('#fit').style.cssText=`width:${w*k}px;height:${h*k}px`;const I=$('.in',c);frame();$('#over').hidden=!(S.ratio&&(I.scrollHeight>I.clientHeight+3||I.scrollWidth>I.clientWidth+3))}
+ const max=mob?innerHeight*.48-p:s.offsetHeight-p;k=Math.max(Math.min(kw,max/h),kw*.2,.03);s.style.height=mob?Math.min(h*k,max)+p+'px':'';k0=k;kW=kw;pz=Math.max(1,Math.min(pz,zMax()));k*=pz;c.style.zoom=ZM;c.style.transform=`scale(${k/ZM})`;c.style.setProperty('--k',k);$('#fit').style.cssText=`width:${w*k}px;height:${h*k}px`;const I=$('.in',c);frame();$('#over').hidden=!(S.ratio&&(I.scrollHeight>I.clientHeight+3||I.scrollWidth>I.clientWidth+3))}
 
 // 설정 부품
 const get=p=>p.split('.').reduce((o,x)=>o[x],S),set=(p,v)=>{const a=p.split('.'),l=a.pop();a.reduce((o,x)=>o[x],S)[l]=v};
@@ -320,7 +332,7 @@ box(){const when=n=>{const d=new Date(n),p=x=>String(x).padStart(2,'0');return`$
  <h2>프리셋</h2><p class="nt">지금 설정과 글, 사진, 스티커를 통째로 저장해요.</p><input class="txt" id="pn" maxlength="40" placeholder="프리셋 이름" aria-label="프리셋 이름"><div class="seg"><button class="b on" data-a="addp">프리셋 저장</button></div>${LS.presets.map(x=>it(x,[['load','불러오기'],['style','설정만 적용'],['down','다운로드'],['delp','삭제']])).join('')}
  <h2>파일</h2><p class="nt">전부 다운로드하면 쓰던 글과 프리셋이 파일 하나에 다 들어가요.</p><div class="seg"><button class="b" data-a="all">전부 다운로드</button><label class="b file">파일 올리기<input type="file" id="imp" accept=".json,application/json" aria-label="파일 올리기"></label></div>
  <h2>홈 화면 아이콘</h2><p class="nt">${APP?'이미 추가한 앱의 아이콘은 여기서 못 바꿔요. 전부 다운로드로 백업한 다음, 사파리에서 아이콘을 고르고 다시 추가해 주세요.':'홈 화면에 추가하기 전에 골라 주세요. 고른 다음 공유 버튼에서 홈 화면에 추가를 누르면 돼요.'}</p>${APP?'':`<div class="row">${icon?`<img alt="고른 아이콘" src="${icon}" style="width:60px;height:60px;border-radius:14px;flex:none;border:1px solid var(--line)">`:''}<label class="b file">${icon?'아이콘 바꾸기':'사진 고르기'}<input type="file" id="ico" accept="image/*" aria-label="홈 화면 아이콘 사진 고르기"></label></div>`}</div>`}};
-function panel(){$('#panel').innerHTML=P[tab]()}
+function panel(){$('#stage').classList.toggle('ph',tab=='photo'&&OP.photo=='photo');$('#panel').innerHTML=P[tab]()}
 let raf=0;const soon=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
 function nav(){$('#modes').innerHTML=Object.entries(MODES).map(([a,l])=>`<button data-m="${a}" class="${mode==a?'on':''}">${l}</button>`).join('');$('#tabs').innerHTML=Object.entries(TABS).map(([a,l])=>`<button data-tab="${a}" class="${tab==a?'on':''}">${l}</button>`).join('')}
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)};
@@ -340,7 +352,7 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('#bar button,[data
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.op){OP[tab]=OP[tab]==d.op?'':d.op;if(!(tab=='photo'&&OP.photo=='stick'))sel=-1;panel();frame()}
  else if(b.id=='more'){more=!more;if(!more&&/fs|ff|cm/.test(tool))tool='';$('#bar').outerHTML=P.text().match(/<div id="bar">[^]*?<\/div><div id="subbar"[^]*?<\/div><\/div>/)[0]}
- else if(d.m){mode=d.m;S=M[mode];sel=-1;tool='';nav();panel();draw();$('#stage').scrollTop=$('#panel').scrollTop=0}
+ else if(d.m){pz=1;mode=d.m;S=M[mode];sel=-1;tool='';nav();panel();draw();$('#stage').scrollTop=$('#panel').scrollTop=0}
  else if(d.tab){tab=d.tab;sel=-1;nav();panel();draw();$('#panel').scrollTop=0}
  else if(d.g){const v=d.v;set(d.g,v=='true'?true:v=='false'?false:isNaN(v)?v:+v);panel();draw()}
  else if(d.tg){tgt=d.tg;panel()}
@@ -412,7 +424,7 @@ function fill(b,v){if(!v||typeof v!='object')return b;for(const k in b){const x=
   else if(typeof x==typeof y&&(typeof y!='number'||isFinite(x))&&(!HEX.test(y)||HEX.test(x))&&(!CH[k]||CH[k].test(x)))b[k]=x}return b}
 function norm(x){if(!x||typeof x!='object'||!x.M||!x.D)return null;const m=fresh();for(const k in m)fill(m[k],x.M[k]);const d=blank();for(const k in d)if(typeof x.D[k]==typeof d[k])d[k]=k=='showT'?x.D[k]:clean(new DOMParser().parseFromString(x.D[k],'text/html')).body.innerHTML;
  return{mode:MODES[x.mode]?x.mode:'basic',M:m,D:d,H:(Array.isArray(x.H)?x.H:[]).map(String),C:(Array.isArray(x.C)&&x.C.length>1?x.C:['','']).slice(0,6).map(img)}}
-function apply(x,id){const n=norm(structuredClone(x));if(!n)return toast('불러올 수 없는 내용이에요');({mode,M,D,H,C}=n);S=M[mode];sel=-1;tool='';range=null;cur=id;try{localStorage.setItem('cur',id)}catch{}lastSaved=id==x.id?JSON.stringify(snap()):'';nav();panel();draw();resetHist()}
+function apply(x,id){const n=norm(structuredClone(x));if(!n)return toast('불러올 수 없는 내용이에요');({mode,M,D,H,C}=n);S=M[mode];sel=-1;tool='';range=null;cur=id;try{localStorage.setItem('cur',id)}catch{}pz=1;lastSaved=id==x.id?JSON.stringify(snap()):'';nav();panel();draw();resetHist()}
 const newDoc=()=>apply({mode,M:fresh(),D:blank(),H:[],C:['','']},nid());
 
 function give(blob,name){const f=new File([blob],name,{type:blob.type});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))return navigator.share({files:[f]});
