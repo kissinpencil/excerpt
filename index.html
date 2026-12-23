@@ -26,10 +26,10 @@ h1{font-size:14px;font-weight:700;margin:0;flex:none}
 #modes{display:flex;gap:18px;flex:1;overflow-x:auto;scrollbar-width:none}
 #modes button{flex:none;height:38px;color:var(--sub);border-bottom:2px solid transparent}
 #modes .on{color:var(--ink);font-weight:650;border-color:var(--ink)}
-#dark{flex:none}
+#dark{flex:none}.ic{width:36px;padding:0}.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ic:disabled{opacity:.3;cursor:default}
 #save{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;flex:none}
 </style>
-<header><h1>발췌기</h1><nav id="modes" aria-label="모드"></nav><button class="b" id="dark" aria-pressed="false">다크모드</button><button class="b" id="save">이미지 저장</button></header>
+<header><h1>발췌기</h1><nav id="modes" aria-label="모드"></nav><button class="b ic" id="undo" aria-label="되돌리기" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><button class="b ic" id="redo" aria-label="다시 실행" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5.5 5.5 0 0 0 0 11h3"/></svg></button><button class="b" id="dark" aria-pressed="false">다크모드</button><button class="b" id="save">이미지 저장</button></header>
 
 <style>
 #stage{background:var(--stage);overflow:auto;padding:28px;position:relative}
@@ -356,6 +356,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id=='skx'||'rm' in d){S.stk.splice(sel,1);sel=-1;panel();draw()}
  else if(b.id=='px'){S.src='';panel();draw()}
  else if(b.id=='bx'){S.bimg='';panel();draw()}
+ else if(b.id=='undo')step(-1);else if(b.id=='redo')step(1);
  else if(b.id=='dark')dark(!document.documentElement.classList.contains('dark'))
  else if(b.id=='save')saveImg()
  else boxClick(b,d)});
@@ -393,7 +394,7 @@ async function saveNow(){clearTimeout(saveT);saveT=0;if(!cur)return;const s=JSON
  // 아무것도 안 쓴 새 글은 목록에 안 쌓이게
  if(isEmpty()&&!LS.docs.some(x=>x.id==cur)&&JSON.stringify([M,H,C])==JSON.stringify([fresh(),[],['','']]))return;
  const id=cur;try{await put('docs',{...JSON.parse(s),id,name:autoName(),t:Date.now()});if(id==cur)lastSaved=s;okDB=true}catch(e){okDB=false;toast('저장하지 못했어요. 저장 공간을 확인하고, 보관함에서 전부 다운로드해 두세요')}}
-const touch=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,500)};
+const touch=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,500);clearTimeout(recT);recT=setTimeout(rec,400)};
 for(const n of['input','change','click','pointerup','paste','keyup'])document.addEventListener(n,touch);
 addEventListener('pagehide',saveNow);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden)return saveNow();
@@ -408,7 +409,7 @@ function fill(b,v){if(!v||typeof v!='object')return b;for(const k in b){const x=
   else if(typeof x==typeof y&&(typeof y!='number'||isFinite(x))&&(!HEX.test(y)||HEX.test(x))&&(!CH[k]||CH[k].test(x)))b[k]=x}return b}
 function norm(x){if(!x||typeof x!='object'||!x.M||!x.D)return null;const m=fresh();for(const k in m)fill(m[k],x.M[k]);const d=blank();for(const k in d)if(typeof x.D[k]==typeof d[k])d[k]=k=='showT'?x.D[k]:clean(new DOMParser().parseFromString(x.D[k],'text/html')).body.innerHTML;
  return{mode:MODES[x.mode]?x.mode:'basic',M:m,D:d,H:(Array.isArray(x.H)?x.H:[]).map(String),C:(Array.isArray(x.C)&&x.C.length>1?x.C:['','']).slice(0,6).map(img)}}
-function apply(x,id){const n=norm(structuredClone(x));if(!n)return toast('불러올 수 없는 내용이에요');({mode,M,D,H,C}=n);S=M[mode];sel=-1;tool='';range=null;cur=id;try{localStorage.setItem('cur',id)}catch{}lastSaved=id==x.id?JSON.stringify(snap()):'';nav();panel();draw()}
+function apply(x,id){const n=norm(structuredClone(x));if(!n)return toast('불러올 수 없는 내용이에요');({mode,M,D,H,C}=n);S=M[mode];sel=-1;tool='';range=null;cur=id;try{localStorage.setItem('cur',id)}catch{}lastSaved=id==x.id?JSON.stringify(snap()):'';nav();panel();draw();resetHist()}
 const newDoc=()=>apply({mode,M:fresh(),D:blank(),H:[],C:['','']},nid());
 
 function give(blob,name){const f=new File([blob],name,{type:blob.type});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))return navigator.share({files:[f]});
@@ -435,6 +436,18 @@ async function boxClick(b,d){if(b.id=='dclose'){$('#dlg').hidden=true;return}if(
  else if(a=='all'){await saveNow();shared(give(file({presets:await all('presets'),docs:await all('docs')}),`발췌기 백업 ${day()}.json`))}
  await saveNow();await lists();
  }catch(e){toast('저장 공간을 쓸 수 없어요. 사파리 개인정보 보호 모드라면 꺼 주세요')}}
+
+// ---------- 되돌리기 / 다시 실행 ----------
+let hist=[],pos=-1,recT=0;const IK=new Map(),IV=[];
+// 사진은 한 번만 보관하고 기록에는 번호만 남김
+const ser=()=>JSON.stringify(snap(),(k,v)=>{if(typeof v!='string'||!v.startsWith('data:image')||v.length<200)return v;let i=IK.get(v);if(i==null){i=IV.push(v)-1;IK.set(v,i)}return'\u0001'+i});
+const btns=()=>{$('#undo').disabled=pos<1;$('#redo').disabled=pos>=hist.length-1};
+function rec(){clearTimeout(recT);if(pos<0)return;const s=ser();if(s!=hist[pos]){hist.length=pos+1;hist.push(s);if(hist.length>150)hist.shift();pos=hist.length-1}btns()}
+function resetHist(){clearTimeout(recT);IK.clear();IV.length=0;hist=[ser()];pos=0;btns()}
+function step(n){rec();if(pos+n<0||pos+n>=hist.length)return;pos+=n;({mode,M,D,H,C}=JSON.parse(hist[pos],(k,v)=>typeof v=='string'&&v[0]=='\u0001'?IV[+v.slice(1)]:v));S=M[mode];sel=-1;tool='';range=null;const y=$('#panel').scrollTop;nav();panel();$('#panel').scrollTop=y;draw();btns();touch()}
+document.addEventListener('pointerdown',rec,true);
+document.addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||e.target.closest?.('input:not([type=range]):not([type=color]),textarea'))return;const q=e.key.toLowerCase();if(q=='z'||q=='y'){e.preventDefault();step(q=='y'||e.shiftKey?1:-1)}});
+document.addEventListener('beforeinput',e=>{if(/^history/.test(e.inputType)&&e.target.closest?.('.ed')){e.preventDefault();step(e.inputType=='historyRedo'?1:-1)}});
 
 // ---------- 홈 화면 아이콘 (이 기기에서만) ----------
 function setIcon(d){icon=d;document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(e=>e.remove());if(!d)return;const l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute('sizes','180x180');l.href=d;document.head.append(l)}
