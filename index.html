@@ -126,7 +126,7 @@ const TABS={text:'글',look:'모양',photo:'사진',bg:'배경',box:'보관함'}
 const OP={text:'',look:'type',photo:'photo',bg:'color',box:''};let more=false;
 const A=(id,n,h)=>`<div class="sec"><button class="hd" data-op="${id}" aria-expanded="${OP[tab]==id}">${n}<span>${OP[tab]==id?'−':'+'}</span></button>${OP[tab]==id?`<div class="in2">${h()}</div>`:''}</div>`;
 const ty=(size,o)=>({font:'pt',size,ls:-2,sx:100,lh:170,...o});
-const base=()=>({b:ty(26,{gap:18,ind:0,brk:'break-all',just:true,col:1,cgap:60,color:'#111111'}),t:ty(52,{lh:130}),s:ty(24,{lh:150}),
+const base=()=>({b:ty(26,{gap:18,ind:0,brk:'break-all',just:false,col:1,cgap:60,color:'#111111'}),t:ty(52,{lh:130}),s:ty(24,{lh:150}),
  src:'',edge:'full',side:'left',pw:33,phh:100,pos:50,zoom:100,x:50,y:50,gap:90,rad:0,
  bg:'#ffffff',bimg:'',ov:'#ffffff',ova:0,g:[],gc:'#b9cbdc',gl:45,ga:80,html:'',
  ratio:0,W:1200,pad:90,cal:'right',cs:20,cc:'#111111',av:56,hz:100,
@@ -136,7 +136,7 @@ const fresh=()=>({basic:base(),
  novel:mk(s=>{s.b.font=s.t.font=s.s.font='nm';s.b.ind=1;s.b.gap=0;s.b.lh=190;s.b.col=2;s.t.size=64;s.pad=110;s.cal='center'}),
  talk:mk(s=>{s.W=1000}),
  diary:mk(s=>{s.W=1500;s.pad=80;s.bg='#111111';s.b.size=22;s.b.gap=26;s.t.size=34;s.cs=16}),
- show:mk(s=>{s.W=1080;s.pad=84;s.b.size=20;s.b.lh=165;s.b.gap=33;s.b.just=false;s.b.brk='keep-all';s.t.size=48;s.t.lh=126;s.s.size=48;s.s.lh=126;s.cal='left';s.cs=20;s.ratio=.8}),
+ show:mk(s=>{s.W=1080;s.pad=84;s.b.size=20;s.b.lh=165;s.b.gap=33;s.b.brk='keep-all';s.t.size=48;s.t.lh=126;s.s.size=48;s.s.lh=126;s.cal='left';s.cs=20;s.ratio=.8}),
  vert:mk(s=>{s.W=900;s.b.font=s.t.font=s.s.font='nm';s.b.lh=200;s.b.gap=14;s.b.ls=0;s.cal='left'})});
 const blank=()=>({t:'',s:'',b:'<p><br></p>',t2:'',b2:'<p><br></p>',n:'',m:'',showT:false});
 let icon='';const APP=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
@@ -188,12 +188,12 @@ function uh(src,bg,css='',cls=''){const key=bg+src;let v=UC.get(key);if(!v){
 const hbs=()=>[...new Set([...(D.b+D.b2).matchAll(/data-h="(\d+)"/g)].map(m=>+m[1]))];
 const plain=h=>{const d=document.createElement('div');d.innerHTML=h.replace(/<\/(p|div)>/g,' $&');return d.textContent.trim()};
 const isEmpty=()=>!plain(D.t+D.s+D.b+D.t2+D.b2+D.n+D.m);
-function norm1(html){const d=document.createElement('div');d.innerHTML=html;let p=null;[...d.childNodes].forEach(n=>{if(n.nodeType==1&&/^(P|DIV)$/.test(n.tagName)){p=null;return}if(n.nodeType==3&&!n.data.trim()&&!p){n.remove();return}if(!p){p=document.createElement('p');n.before(p)}p.append(n)});return d.innerHTML}
+function norm1(html){const d=document.createElement('div');d.innerHTML=html;let p=null;[...d.childNodes].forEach(n=>{if(n.nodeType==1&&/^(P|DIV)$/.test(n.tagName)){p=null;return}if(n.nodeType==3&&!n.data.trim()&&!p){n.remove();return}if(!p){p=document.createElement('p');n.before(p)}p.append(n)});const em=e=>e&&!e.classList.contains('hb')&&!e.textContent.trim()&&!e.querySelector('img');while(d.children.length>1&&em(d.lastElementChild))d.lastElementChild.remove();while(d.children.length>1&&em(d.firstElementChild))d.firstElementChild.remove();return d.innerHTML}
 function body(html){html=norm1(html);const b=S.b,j=b.just?'text-align:justify;':'';
  return `<div class="tx bd" style="${st(b,`${j}word-break:${b.brk};overflow-wrap:anywhere;color:${b.color};${b.col>1&&mode!='vert'?`column-count:${b.col};column-gap:${b.cgap}px;`:''}`)}">${html}</div>`}
 const title=(x,o,e='')=>x.trim()?`<div class="tx" style="${st(o,`font-weight:${o==S.t||mode=='show'?750:500};word-break:keep-all;${e}`)}">${x}</div>`:'';
 const CR=j=>[D.n,D.m].filter(x=>x.trim()).join(j);
-const cred=(e='')=>`<div class="cr" style="text-align:${S.cal};font-size:${S.cs}px;color:${S.cc};font-weight:650;padding-top:${S.pad*.6}px;${e}">${CR('\n')}</div>`;
+const cred=(e='')=>!CR('')?'':`<div class="cr" style="text-align:${S.cal};font-size:${S.cs}px;color:${S.cc};font-weight:650;padding-top:${S.pad*.6}px;${e}">${CR('\n')}</div>`;
 function bgs(){const r=(a)=>{const h=S.gc,n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`};
  const g=S.g.map(d=>`linear-gradient(to ${d},${r(S.ga/100)},${r(0)} ${S.gl}%)`).join(',');
  return `<div class="bg"><div style="background:${S.bg}"></div>${S.bimg?`<div style="background:url('${U(S.bimg)}') center/cover"></div>`:''}<div id="hbg"></div>${g?`<div style="background:${g}"></div>`:''}<div style="background:${S.ov};opacity:${S.ova/100}"></div></div>`}
@@ -221,7 +221,7 @@ addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!g0)return;pts.set(
  if(two||act=='mv'){const n=two?[(a[0]+b[0])/2,(a[1]+b[1])/2]:p[0],m=two?g0.c:g0.p;s.x=q(o.x+(n[0]-m[0])/r.width*100);s.y=q(o.y+(n[1]-m[1])/r.height*100)}
  $(`.stk[data-k="${sel}"]`).style.cssText=sst(s);frame()});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(pts.delete(e.pointerId)){if(pts.size)act='mv';grab()}});
-let ftm=0;// 넣은 HTML 다듬기: 움직임 멈추기, 고정 크기로 만든 배경을 카드에 맞추기
+let ZM=1,ftm=0,moved=()=>false;// 넣은 HTML 다듬기: 움직임 멈추기, 고정 크기로 만든 배경을 카드에 맞추기
 const FT=new Map();
 function still(c){c.querySelectorAll('[data-sh]').forEach(h=>{const R=h.shadowRoot;if(!R)return;const u=R.querySelector('.uh');if(!u)return;let n=0;
  for(const e of [u,...u.querySelectorAll('*')]){const g=getComputedStyle(e);if(!g.animationName||g.animationName=='none')continue;const inf=g.animationIterationCount.split(',').map(x=>x.trim()=='infinite'),du=g.animationDuration.split(',').map(x=>parseFloat(x)*(/ms/.test(x)?.001:1)),ph=(.3+n++*.382)%1;
@@ -238,16 +238,16 @@ function draw(){
  const c=$('#card'),P=S.pad,W=S.W,V=mode=='vert';let h='';
  c.style.cssText=V&&!S.ratio?`height:${W}px;width:max-content`:`width:${W}px;height:${S.ratio?W/S.ratio+'px':'auto'}`;
  if(mode=='diary'){
-  const pg=(t,b)=>`<div class="pg" style="padding:44px 40px 32px">${title(t,S.t,'margin-bottom:22px')}<hr>${'<div style="height:34px"></div>'}${body(b)}<div style="flex:1;min-height:60px"></div><hr><div class="cr" style="margin:22px 0 0;text-align:${S.cal};font-size:${S.cs}px;color:${S.cc};font-weight:550">${CR(' / ')}</div></div>`;
+  const pg=(t,b)=>`<div class="pg" style="padding:44px 40px 32px">${title(t,S.t,'margin-bottom:22px')}<hr>${'<div style="height:34px"></div>'}${body(b)}<div style="flex:1;min-height:34px"></div><hr><div class="cr" style="margin:22px 0 0;text-align:${S.cal};font-size:${S.cs}px;color:${S.cc};font-weight:550">${CR(' / ')}</div></div>`;
   h=`<div style="position:absolute;inset:0;display:flex;padding:${P}px;gap:${S.og}px"><div style="flex:1;background:${S.bg1}"></div><div style="flex:1;background:${S.bg2}"></div></div><div class="in" style="padding:${P}px;gap:${S.og}px">${pg(D.t.replace(/\n/g,' '),D.b)}${pg(D.t2,D.b2)}</div>`;
  }else if(mode=='show'){
   h=`<div class="in" style="padding:${P}px;flex-direction:column"><div style="margin-left:51%;display:flex;flex-direction:column">${title(D.t,S.t)}${title(D.s,S.s,'text-align:right')}<div style="height:${S.t.size}px"></div>${body(D.b)}</div>${cred('line-height:1.4;')}</div>`;
  }else if(V){
-  h=`<div class="in" style="padding:${P}px;writing-mode:vertical-rl;flex-direction:column;justify-content:flex-start">${title(D.t,S.t)}${title(D.s,S.s,'margin-right:14px')}<div style="width:${P*.7}px;flex:none"></div>${body(D.b)}<div class="cr" style="margin:0;margin-right:auto;padding-right:${P*.6}px;font-size:${S.cs}px;color:${S.cc};font-weight:600;text-align:${{left:'start',center:'center',right:'end'}[S.cal]}">${CR('\n')}</div></div>`;
+  h=`<div class="in" style="padding:${P}px;writing-mode:vertical-rl;flex-direction:column;justify-content:flex-start">${S.ratio?'<div style="flex:1 1 0px"></div>':''}${title(D.t,S.t)}${title(D.s,S.s,'margin-right:14px')}${(D.t+D.s).trim()?`<div style="width:${P*.7}px;flex:none"></div>`:''}${body(D.b)}<div class="cr" style="margin:0;${S.ratio?'flex:1 1 0px;display:flex;flex-direction:column;justify-content:flex-end;':'margin-right:auto;'}padding-right:${CR('')?P*.6:0}px;font-size:${S.cs}px;color:${S.cc};font-weight:600;text-align:${{left:'start',center:'center',right:'end'}[S.cal]}">${CR('\n')}</div></div>`;
  }else{
   const ph=photo(),full=S.edge=='full',v=/left|right/.test(S.side),dir={left:'row',right:'row-reverse',top:'column',bottom:'column-reverse'}[S.side];
   const mp=ph&&full?`padding:${P}px;padding-${S.side}:${S.gap}px`:'';
-  h=`<div class="in" style="flex-direction:${dir};${ph&&full?'':`padding:${P}px;gap:${ph?S.gap:0}px`}">${ph}<div class="main" style="${mp}">${mode=='basic'&&!D.showT?'':title(D.t.replace(/\n/g,mode=='novel'?' ':'\n'),S.t)+title(D.s,S.s,'margin-top:10px;opacity:.7')+`<div style="height:${S.t.size}px"></div>`}${body(D.b)}${cred()}</div></div>`;
+  h=`<div class="in" style="flex-direction:${dir};${ph&&full?'':`padding:${P}px;gap:${ph?S.gap:0}px`}">${ph}<div class="main" style="${mp}"><div style="flex:1 1 0px"></div>${(mode=='basic'&&!D.showT)||!(D.t+D.s).trim()?'':title(D.t.replace(/\n/g,mode=='novel'?' ':'\n'),S.t)+title(D.s,S.s,(D.t.trim()?'margin-top:10px;':'')+'opacity:.7')+`<div style="height:${S.t.size}px;flex:none"></div>`}${body(D.b)}<div style="flex:1 1 0px;display:flex;flex-direction:column;justify-content:flex-end">${cred()}</div></div></div>`;
  }
  c.innerHTML=bgs()+h+S.stk.map((s,i)=>`<div class="stk${s.up?' up':''}" data-k="${i}" style="${sst(s)}"><img alt="" src="${U(s.src)}"></div>`).join('');c.querySelectorAll('.stk img').forEach(i=>i.onload=frame);
  // 문단 간격, 들여쓰기, 대사 프사
@@ -263,18 +263,21 @@ function draw(){
  if(S.html){const g=$('#hbg');g.dataset.sh=1;g.attachShadow({mode:'open'}).innerHTML=uh(S.html,1,'',' low');
   if(/data-layer\s*=\s*["']?top/.test(S.html)){const l=document.createElement('div');l.className='toplay';l.dataset.sh=1;c.append(l);l.attachShadow({mode:'open'}).innerHTML=uh(S.html,1,'',' top')}}
  if(isEmpty()&&!S.ratio)c.style[V?'minWidth':'minHeight']=(V?600:320)+'px';
- if(V&&!S.ratio){const L=[...$('.in',c).children],e=L[L.length-1];c.style.transform='none';c.style.width='30000px';e.style.marginRight='0';const q=L.map(x=>x.getBoundingClientRect()).filter(x=>x.width);c.style.width=Math.max(isEmpty()?600:0,Math.ceil(Math.max(...q.map(x=>x.right))-Math.min(...q.map(x=>x.left)))+2*P)+'px';e.style.marginRight='auto'}
+ const TR=[0,0];if(mode!='diary'){const X=[...c.querySelectorAll('.in .tx')].filter(e=>!e.closest('.cr')),tr=(e,i)=>{if(e.classList.contains('bd')){const q=i?e.lastElementChild:e.firstElementChild;if(!q||q.dataset.sh||(mode=='talk'&&q.classList.contains('ln')))return 0}const g=getComputedStyle(e),z=parseFloat(g.fontSize);return parseFloat(g.lineHeight)/2-z*(/Myeongjo/.test(g.fontFamily)?.48:.445)};
+  const r0=c.querySelector('.in .cr'),a=X[0],z=X[X.length-1];if(a){TR[0]=tr(a,0);a.style[V?'marginRight':'marginTop']=-TR[0]+'px'}
+  if(CR('')&&r0){TR[1]=S.cs*(mode=='show'?.7:.75)-S.cs*.445;r0.style[V?'marginLeft':'marginBottom']=-TR[1]+'px'}else if(z){TR[1]=tr(z,1);z.style[V?'marginLeft':'marginBottom']=-TR[1]+'px'}}
+ if(V&&!S.ratio){const L=[...$('.in',c).children],e=L[L.length-1];c.style.zoom=1;c.style.transform='none';c.style.width='30000px';e.style.marginRight='0';const q=L.map(x=>x.getBoundingClientRect()).filter(x=>x.width);c.style.width=Math.max(isEmpty()?600:0,Math.ceil(Math.max(...q.map(x=>x.right))-Math.min(...q.map(x=>x.left))-TR[0]-TR[1])+2*P)+'px';e.style.marginRight='auto'}
  fit();
  still(c);
  // 코멘트: 마지막 줄 바로 아래(세로 모드는 왼쪽)에 맞춰 놓기
  const cr=c.getBoundingClientRect();c.querySelectorAll('.cm').forEach(e=>{const L=[...e.getClientRects()].pop(),g=getComputedStyle(e);if(!L)return;const m=document.createElement('div');m.className='cmt';m.textContent=e.dataset.c;m.style.cssText=`left:${(L.left-cr.left)/k}px;top:${((V?L.top:L.bottom)-cr.top)/k}px;font-size:${parseFloat(g.fontSize)*.55}px;color:${g.color.replace(/^rgb\((.*)\)$/,'rgba($1,.65)')};${V?'writing-mode:vertical-rl;transform:translateX(-100%)':''}`;c.append(m)});
  // 폰트가 늦게 와서 줄이 달라졌으면 다시 맞추기
- const sig=()=>[c.offsetWidth,c.offsetHeight,...[...c.querySelectorAll('.cm,.in>*')].flatMap(e=>{const q=e.getBoundingClientRect();return[q.left/k|0,q.width/k|0]})].join(),s0=sig(),k0=k;clearTimeout(ftm);ftm=setTimeout(()=>{if(k==k0&&sig()!=s0)soon()},350);
+ const sig=()=>[c.offsetWidth,c.offsetHeight,...[...c.querySelectorAll('.cm,.in>*')].flatMap(e=>{const q=e.getBoundingClientRect();return[q.left/k|0,q.width/k|0]})].join(),s0=sig(),k0=k;moved=()=>k!=k0||sig()!=s0;clearTimeout(ftm);const again=n=>{ftm=setTimeout(()=>{if(moved())soon();else if(n)again(n-1)},350)};again(5);
  const bx=$('.box');if(bx)bx.onpointerdown=e=>{let X=e.clientX,Y=e.clientY;bx.setPointerCapture(e.pointerId);bx.onpointermove=m=>{const r=bx.getBoundingClientRect(),q=v=>Math.max(0,Math.min(100,v));S.x=q(S.x-(m.clientX-X)/r.width*100);S.y=q(S.y-(m.clientY-Y)/r.height*100);X=m.clientX;Y=m.clientY;const im=$('img',bx);im.style.objectPosition=im.style.transformOrigin=S.x+'% '+S.y+'%'};bx.onpointerup=()=>{bx.onpointermove=null;if(tab=='photo')panel()}};
 }
 function fit(){const c=$('#card'),s=$('#stage'),w=c.offsetWidth,h=c.offsetHeight,mob=innerWidth<=820,p=mob?28:56,kw=Math.min((s.clientWidth-p)/w,1);
  // 휴대폰: 미리보기 칸이 카드 높이를 따라가고, 화면 절반을 넘으면 카드를 줄여서 전부 보여주기
- const max=mob?innerHeight*.48-p:s.clientHeight-p;k=Math.max(Math.min(kw,max/h),kw*.4,.03);s.style.height=mob?Math.min(h*k,max)+p+'px':'';c.style.transform=`scale(${k})`;c.style.setProperty('--k',k);$('#fit').style.cssText=`width:${w*k}px;height:${h*k}px`;const I=$('.in',c);frame();$('#over').hidden=!(S.ratio&&(I.scrollHeight>I.clientHeight+3||I.scrollWidth>I.clientWidth+3))}
+ const max=mob?innerHeight*.48-p:s.clientHeight-p;k=Math.max(Math.min(kw,max/h),kw*.4,.03);s.style.height=mob?Math.min(h*k,max)+p+'px':'';c.style.zoom=ZM;c.style.transform=`scale(${k/ZM})`;c.style.setProperty('--k',k);$('#fit').style.cssText=`width:${w*k}px;height:${h*k}px`;const I=$('.in',c);frame();$('#over').hidden=!(S.ratio&&(I.scrollHeight>I.clientHeight+3||I.scrollWidth>I.clientWidth+3))}
 
 // 설정 부품
 const get=p=>p.split('.').reduce((o,x)=>o[x],S),set=(p,v)=>{const a=p.split('.'),l=a.pop();a.reduce((o,x)=>o[x],S)[l]=v};
@@ -462,7 +465,8 @@ async function fontCss(root){const need=new Map();
   const W=[...new Set(F.map(x=>x.w.join()))].map(x=>x.split(',').map(Number)),sc=([a,b])=>w>=a&&w<=b?0:w>500?(a>w?a-w:1000+w-b):(b<w?w-b:1000+a-w),best=W.sort((a,b)=>sc(a)-sc(b))[0].join();
   for(const x of F)if(x.w.join()==best&&(!x.ur.length||[...cs].some(c=>x.ur.some(([a,b])=>c>=a&&c<=b))))use.add(x)}
  let miss=0;const o=await Promise.all([...use].map(async x=>{try{const d=await dataOf(x.url);return x.css.replace(/src\s*:[^;}]+/g,'').replace(/}\s*$/,`;src:url("${d}")}`)}catch{miss++;return''}}));return{css:o.join('\n'),miss}}
-async function shot(){draw();for(let i=0;i<3;i++){await new Promise(r=>setTimeout(r,60));await document.fonts.ready;draw()}const c=$('#card'),w=c.offsetWidth,h=c.offsetHeight,z=Math.min(2,Math.sqrt(16e6/(w*h)),16000/Math.max(w,h)),W=Math.floor(w*z),HH=Math.floor(h*z);let miss=0;
+async function shot(){try{ZM=2;return await shot2()}finally{ZM=1;draw()}}
+async function shot2(){draw();{const c=$('#card'),w=c.offsetWidth,h=c.offsetHeight,z=Math.min(2,Math.sqrt(16e6/(w*h)),16000/Math.max(w,h));if(z<2){ZM=z;draw()}}for(let i=0,ok=0;i<25&&ok<3;i++){await new Promise(r=>setTimeout(r,90));await document.fonts.ready;if(moved()){draw();ok=0}else ok++}const c=$('#card'),w=c.offsetWidth,h=c.offsetHeight,z=ZM,W=Math.floor(w*z),HH=Math.floor(h*z);let miss=0;
  const q=c.cloneNode(true),A0=[...c.querySelectorAll('[data-sh]')];[...q.querySelectorAll('[data-sh]')].forEach((e,i)=>e.innerHTML=A0[i].shadowRoot.innerHTML);
  q.style.cssText+=`;position:relative;transform:none;width:${w}px;height:${h}px;min-width:0;zoom:${z}`;
  // 바깥 사진도 이미지 안에 넣기
