@@ -82,7 +82,7 @@ h2{font-size:13px;font-weight:700;margin:8px 0 0;padding-top:20px;border-top:1px
 .sec{border-top:1px solid var(--line)}.sec:first-child{border:0}.sec:last-child{border-bottom:1px solid var(--line)}
 .hd{display:flex;justify-content:space-between;align-items:center;width:100%;height:50px;font-weight:650}.hd span{font-size:18px;font-weight:400;color:var(--sub)}
 .in2,.eds{display:flex;flex-direction:column;gap:12px;align-items:stretch}.in2{padding:2px 0 20px}.eds{padding-bottom:20px}.in2>.b,.eds>.b,.in2>.seg,.eds>.seg{align-self:flex-start;flex:none}.fd{display:grid;gap:6px}#panel>.in2{padding-top:16px}.row>.file{flex:none}
-.hd2{font-weight:700}.nt{color:var(--sub);margin:0}
+.hd2{font-weight:700}.nt.sm{font-size:12px}.nt{color:var(--sub);margin:0}
 #bar{position:sticky;top:0;background:var(--bg);z-index:3;margin:0 -18px 16px;padding:12px 18px;border-bottom:1px solid var(--line)}
 #bar .b{padding:0 10px}
 #subbar{margin-top:6px}
@@ -163,9 +163,12 @@ FONTS.forEach(u=>ext(u,()=>document.fonts.ready.then(()=>fit())));
 // 붙여넣은 HTML: 스크립트만 빼고 그대로. 스타일은 그 HTML 안에서만 먹게 가둠
 const UC=new Map();let un=0;
 function split(s){const o=[];let d=0,b='';for(const c of s){if(/[([]/.test(c))d++;if(/[)\]]/.test(c))d--;if(c==','&&!d){o.push(b);b=''}else b+=c}return[...o,b]}
-function scope(css,k){const e=document.createElement('style');e.textContent=css;e.media='not all';document.head.append(e);
+function scope(css,k,bg){const e=document.createElement('style');e.textContent=css;e.media='not all';document.head.append(e);
  const go=L=>[...L].map(r=>{const n=r.constructor.name;
-  if(r.selectorText!=null&&r.style)return split(r.selectorText).map(s=>{s=s.trim();const m=s.match(/^(?:(?:html|:root)\s*>?\s*)?(?:body|html|:root)(?![\w-])/i);return m?k+s.slice(m[0].length):k+' '+s}).join(',')+`{${r.style.cssText}}`;
+  if(r.selectorText!=null&&r.style){const nb=r.cssRules?.length?r.cssText.slice(r.cssText.indexOf('{')+1,-1):r.style.cssText;return split(r.selectorText).map(s=>{s=s.trim();const m=s.match(/^(?:(?:html|:root)\s*>?\s*)?(?:body|html|:root)(?![\w-])/i);return m?k+s.slice(m[0].length):k+' '+s}).join(',')+`{${nb}}`}
+  if(n=='CSSMediaRule'&&bg){const L=split(r.conditionText||r.media.mediaText).map(s=>s.trim().replace(/^(only\s+)?(screen|all)\s+and\s+/i,''));if(L.every(s=>/^\(.*(width|height|aspect-ratio|orientation)/i.test(s)&&!/hover|pointer|prefers|resolution|device|print/i.test(s)))return`@container ${L.map(s=>`(${s})`).join(' or ')}{${go(r.cssRules)}}`}
+  if(n=='CSSContainerRule')return r.cssText.slice(0,r.cssText.indexOf('{')+1)+go(r.cssRules)+'}';
+  if(n=='CSSPropertyRule'||n=='CSSCounterStyleRule'){if(!seenF.has(r.cssText)){seenF.add(r.cssText);const s=document.createElement('style');s.className='gx';s.textContent=r.cssText;document.head.append(s)}return''}
   if(n=='CSSMediaRule')return matchMedia(r.conditionText||r.media.mediaText).matches?go(r.cssRules):'';
   if(n=='CSSSupportsRule')return CSS.supports(r.conditionText)?go(r.cssRules):'';
   if(n=='CSSKeyframesRule')return r.cssText;
@@ -173,14 +176,14 @@ function scope(css,k){const e=document.createElement('style');e.textContent=css;
  let o='';try{o=go(e.sheet.cssRules)}catch{}e.remove();return o}
 function clean(d){d.querySelectorAll('script,iframe,object,embed,base,meta,title,noscript').forEach(e=>e.remove());d.querySelectorAll('*').forEach(e=>[...e.attributes].forEach(a=>(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))&&e.removeAttribute(a.name)));return d}
 function uh(src,bg,css='',cls=''){const key=bg+src;let v=UC.get(key);if(!v){
-  const d=clean(new DOMParser().parseFromString(src,'text/html')),k='u'+(++un);let c='';
+  const d=clean(new DOMParser().parseFromString(src.replace(/^\s*```[\w-]*\s*\n/,'').replace(/\n\s*```\s*$/,''),'text/html')),k='u'+(++un);let c='';
   d.querySelectorAll('link').forEach(l=>{if(/stylesheet/i.test(l.rel)&&/^https?:/.test(l.href))c+=ext(l.href,soon)+'\n';l.remove()});
   d.querySelectorAll('style').forEach(s=>{c+=s.textContent+'\n';s.remove()});
   c=c.replace(/@import\s+(?:url\(\s*)?["']?([^"')]+)["']?\s*\)?[^;]*;/g,(_,u)=>/^https?:/.test(u)?ext(u.trim(),soon):'');addFaces(c);
-  const un2=s=>s.replace(/(-?\d*\.?\d+)[dsl]?vw\b/g,'$1cqw').replace(/(-?\d*\.?\d+)[dsl]?vh\b/g,(_,n)=>bg?n+'cqh':n*8+'px');
+  const un2=s=>s.replace(/position\s*:\s*fixed/gi,'position:absolute').replace(/(-?\d*\.?\d+)v(min|max)\b/g,'$1cq$2').replace(/(-?\d*\.?\d+)[dsl]?vw\b/g,'$1cqw').replace(/(-?\d*\.?\d+)[dsl]?vh\b/g,(_,n)=>bg?n+'cqh':n*8+'px');
   d.querySelectorAll('[style]').forEach(e=>e.setAttribute('style',un2(e.getAttribute('style'))));
-  const bs=un2(d.body.getAttribute('style')||''),bc=d.body.className;
-  v={k,css:`.w${k}{all:initial;display:block;width:100%;container-type:${bg?'size':'inline-size'};${bg?'width:100%;height:100%;':''}}.${k}{display:block;position:relative;font:16px/1.5 "Pretendard Variable",Pretendard,sans-serif;color:#000;${bg?'width:100%;height:100%;overflow:hidden;':''}}.uh *,.uh *::before,.uh *::after{animation-delay:-1s!important;animation-duration:.001s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;transition:none!important}.uh.low [data-layer=top]{visibility:hidden}.uh.top,.uh.top *{visibility:hidden}.uh.top [data-layer=top],.uh.top [data-layer=top] *{visibility:visible}`+scope(un2(c),'.'+k),bs,bc,html:d.body.innerHTML};UC.set(key,v)}
+  const bs=(d.body.getAttribute('bgcolor')?`background:${d.body.getAttribute('bgcolor')};`:'')+un2(d.body.getAttribute('style')||''),bc=d.body.className;
+  v={k,css:`.w${k}{all:initial;display:block;width:100%;container-type:${bg?'size':'inline-size'};${bg?'width:100%;height:100%;':''}}.${k}{display:block;position:relative;font:16px/1.5 "Pretendard Variable",Pretendard,sans-serif;color:#000;${bg?'width:100%;height:100%;overflow:hidden;':''}}.uh *::before,.uh *::after{animation-delay:-1s!important;animation-duration:.001s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;transition:none!important}.uh,.uh *{transition:none!important}.uh.low [data-layer=top]{visibility:hidden}.uh.top,.uh.top *{visibility:hidden}.uh.top [data-layer=top],.uh.top [data-layer=top] *{visibility:visible}`+scope(un2(c),'.'+k,bg),bs,bc,html:d.body.innerHTML};UC.set(key,v)}
  return `<style>${v.css}</style><div class="uw w${v.k}"><div class="uh ${v.k} ${esc(v.bc)}${cls}" style="${esc(v.bs)};${css}">${v.html}</div></div>`}
 const hbs=()=>[...new Set([...(D.b+D.b2).matchAll(/data-h="(\d+)"/g)].map(m=>+m[1]))];
 const plain=h=>{const d=document.createElement('div');d.innerHTML=h.replace(/<\/(p|div)>/g,' $&');return d.textContent.trim()};
@@ -218,7 +221,20 @@ addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!g0)return;pts.set(
  if(two||act=='mv'){const n=two?[(a[0]+b[0])/2,(a[1]+b[1])/2]:p[0],m=two?g0.c:g0.p;s.x=q(o.x+(n[0]-m[0])/r.width*100);s.y=q(o.y+(n[1]-m[1])/r.height*100)}
  $(`.stk[data-k="${sel}"]`).style.cssText=sst(s);frame()});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(pts.delete(e.pointerId)){if(pts.size)act='mv';grab()}});
-let ftm=0;function draw(){
+let ftm=0;// 넣은 HTML 다듬기: 움직임 멈추기, 고정 크기로 만든 배경을 카드에 맞추기
+const FT=new Map();
+function still(c){c.querySelectorAll('[data-sh]').forEach(h=>{const R=h.shadowRoot;if(!R)return;const u=R.querySelector('.uh');if(!u)return;let n=0;
+ for(const e of [u,...u.querySelectorAll('*')]){const g=getComputedStyle(e);if(!g.animationName||g.animationName=='none')continue;const inf=g.animationIterationCount.split(',').map(x=>x.trim()=='infinite'),du=g.animationDuration.split(',').map(x=>parseFloat(x)*(/ms/.test(x)?.001:1)),ph=(.3+n++*.382)%1;
+  const N=g.animationName.split(',').length,P=(k,v)=>e.style.setProperty('animation-'+k,v,'important'),A=f=>Array.from({length:N},(_,i)=>f(i)).join();
+  P('delay',A(i=>inf[i%inf.length]?`-${(du[i%du.length]*ph).toFixed(3)}s`:'-9999s'));P('play-state','paused');P('fill-mode','both')}
+ if(h.id!='hbg'&&h.className!='toplay')return;
+ // 이 배경이 정해진 px 크기로 만들어졌는지 한 번만 재 보기
+ const w=R.querySelector('.uw'),pick=d=>{let e=u;while(d--){const k=[...e.children].filter(x=>x.tagName!='STYLE'&&x.tagName!='DEFS');if(k.length!=1)return null;e=k[0]}return e},size=e=>{const q=e.getBoundingClientRect();return[q.width/k,q.height/k]};
+ let f=FT.get(S.html);if(!f){f={};for(let d=0;d<4;d++){const e=pick(d);if(!e)break;w.style.width=w.style.height='4000px';const a=size(e);w.style.width=w.style.height='4600px';const b=size(e);w.style.width=w.style.height='';if(Math.abs(a[0]-b[0])<2&&a[0]>=280&&a[1]>=280){f={d,w:a[0]};break}}if(FT.size>40)FT.clear();FT.set(S.html,f)}
+ if(!f.w)return;const e=pick(f.d);if(!e)return;const z=c.getBoundingClientRect().width/k/f.w;u.style.setProperty('zoom',z);
+ let x=e;const Q=(n,v)=>x.style.setProperty(n,v,'important');while(x){for(const n of['width','height'])Q(n,'100%');for(const n of['max-width','max-height'])Q(n,'none');Q('min-width','0');Q('min-height','0');Q('margin','0');Q('box-sizing','border-box');if(x==u)break;if(x==e){Q('aspect-ratio','auto');if(/absolute/.test(getComputedStyle(x).position)){Q('inset','0');Q('transform','none')}if(x.tagName=='svg'&&!x.hasAttribute('preserveAspectRatio'))x.setAttribute('preserveAspectRatio','none')}else Q('padding','0');x=x.parentElement}
+ })}
+function draw(){
  const c=$('#card'),P=S.pad,W=S.W,V=mode=='vert';let h='';
  c.style.cssText=V&&!S.ratio?`height:${W}px;width:max-content`:`width:${W}px;height:${S.ratio?W/S.ratio+'px':'auto'}`;
  if(mode=='diary'){
@@ -249,6 +265,7 @@ let ftm=0;function draw(){
  if(isEmpty()&&!S.ratio)c.style[V?'minWidth':'minHeight']=(V?600:320)+'px';
  if(V&&!S.ratio){const L=[...$('.in',c).children],e=L[L.length-1];c.style.transform='none';c.style.width='30000px';e.style.marginRight='0';const q=L.map(x=>x.getBoundingClientRect()).filter(x=>x.width);c.style.width=Math.max(isEmpty()?600:0,Math.ceil(Math.max(...q.map(x=>x.right))-Math.min(...q.map(x=>x.left)))+2*P)+'px';e.style.marginRight='auto'}
  fit();
+ still(c);
  // 코멘트: 마지막 줄 바로 아래(세로 모드는 왼쪽)에 맞춰 놓기
  const cr=c.getBoundingClientRect();c.querySelectorAll('.cm').forEach(e=>{const L=[...e.getClientRects()].pop(),g=getComputedStyle(e);if(!L)return;const m=document.createElement('div');m.className='cmt';m.textContent=e.dataset.c;m.style.cssText=`left:${(L.left-cr.left)/k}px;top:${((V?L.top:L.bottom)-cr.top)/k}px;font-size:${parseFloat(g.fontSize)*.55}px;color:${g.color.replace(/^rgb\((.*)\)$/,'rgba($1,.65)')};${V?'writing-mode:vertical-rl;transform:translateX(-100%)':''}`;c.append(m)});
  // 폰트가 늦게 와서 줄이 달라졌으면 다시 맞추기
@@ -291,7 +308,7 @@ bg(){return A('color','배경색',()=>mode=='diary'?K('왼쪽 장','bg1')+K('오
  +A('img','이미지',()=>`<div class="seg">${F('이미지 고르기','bimg')}${S.bimg?'<button class="b" id="bx">빼기</button>':''}</div>`)
  +A('ov','흰색, 검은색 덮기',()=>G('색','ov',[['#ffffff','흰색'],['#000000','검은색']])+R('불투명도','ova',0,100,'%'))
  +A('grad','그라데이션',()=>`<div class="row"><span>위치</span><div class="seg">${[['bottom','위'],['top','아래'],['right','왼쪽'],['left','오른쪽']].map(([v,l])=>`<button class="b${S.g.includes(v)?' on':''}" data-gr="${v}">${l}</button>`).join('')}</div></div>`+K('색','gc')+R('길이','gl',5,100,'%')+R('불투명도','ga',0,100,'%'))
- +A('html','HTML 배경',()=>`<textarea id="hbgin" rows="5" aria-label="HTML 배경" placeholder="배경으로 깔 코드를 붙여넣어요">${esc(S.html)}</textarea>`)},
+ +A('html','HTML 배경',()=>`<p class="nt sm">HTML, CSS, SVG는 거의 다 되고, 카드 크기에 맞춰 늘어나요.<br>&lt;script&gt;, 영상, iframe은 안 돼요. 움직이는 효과는 멈춘 모습으로 나와요.<br>바깥 사진 주소는 그 사이트가 막아 두면 저장할 때 빠져요.<br>글이나 사진에 가려지면 안 되는 장식에는 data-layer="top"을 붙여요.</p><textarea id="hbgin" rows="5" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="HTML 배경" placeholder="배경으로 깔 코드를 붙여넣어요">${esc(S.html)}</textarea>`)},
 card(){const v=mode=='vert'&&!S.ratio;return G('비율','ratio',[[0,'글 길이에 맞춤'],[1,'1:1'],[.8,'4:5'],[.75,'3:4'],[4/3,'4:3'],[16/9,'16:9'],[.5625,'9:16'],[3,'3:1']])+R(v?'세로 길이':'가로 길이','W',500,2600,'px',10)+R('전체 여백','pad',0,240,'px')+(mode=='diary'?R('두 장 사이','og',0,60,'px'):'')},
 credit(){return ED('캐릭터 이름','n')+ED('제작자','m')+G('위치','cal',mode=='vert'?[['left','위'],['center','가운데'],['right','아래']]:[['left','왼쪽'],['center','가운데'],['right','오른쪽']])+R('크기','cs',10,60,'px')+K('색','cc')},
 box(){const when=n=>{const d=new Date(n),p=x=>String(x).padStart(2,'0');return`${d.getMonth()+1}월 ${d.getDate()}일 ${p(d.getHours())}:${p(d.getMinutes())}`};
@@ -438,11 +455,12 @@ async function shot(){draw();for(let i=0;i<3;i++){await new Promise(r=>setTimeou
  // 바깥 사진도 이미지 안에 넣기
  for(const e of q.querySelectorAll('img')){e.removeAttribute('srcset');e.removeAttribute('loading');const u=e.src;if(/^https?:/.test(u))try{e.src=await dataOf(u)}catch{e.removeAttribute('src');miss++}}
  const inl=async s=>{for(const u of new Set([...s.matchAll(/url\(\s*["']?(https?:[^"')]+)["']?\s*\)/g)].map(m=>m[1])))try{s=s.replaceAll(u,await dataOf(u))}catch{miss++;s=s.replaceAll(u,'data:,')}return s};
+ for(const e of q.querySelectorAll('image')){const u=e.getAttribute('href')||e.getAttribute('xlink:href')||'';if(/^https?:/.test(u))try{e.setAttribute('href',await dataOf(u));e.removeAttribute('xlink:href')}catch{e.remove();miss++}}
  for(const e of q.querySelectorAll('[style*="http"]'))e.setAttribute('style',await inl(e.getAttribute('style')));for(const e of q.querySelectorAll('style'))e.textContent=await inl(e.textContent);q.querySelectorAll('.stk').forEach(e=>e.style.cursor='');
  const f=await fontCss(c),rs=getComputedStyle(document.documentElement);
  const cc=[...$('#cardcss').sheet.cssRules].map(r=>split(r.selectorText).map(s=>s.trim().replace(/(::[\w-]+)?$/,':not(.uw,.uw *)$1')).join(',')+`{${r.style.cssText}}`).join('\n');
  const R0=document.createElement('div');R0.style.cssText=`width:${W}px;height:${HH}px;overflow:hidden;--pt:${rs.getPropertyValue('--pt')};--nm:${rs.getPropertyValue('--nm')}`;
- const s1=document.createElement('style');s1.textContent=f.css+'\n'+cc;R0.append(s1,q);
+ const s1=document.createElement('style');s1.textContent=f.css+'\n'+cc+[...document.querySelectorAll('style.gx')].map(e=>e.textContent).join('\n');R0.append(s1,q);
  let x=new XMLSerializer().serializeToString(R0).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'');for(const [d,u] of UM)if(x.includes(u))x=x.replaceAll(u,d);
  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${HH}"><foreignObject x="0" y="0" width="100%" height="100%">${x}</foreignObject></svg>`);await new Promise((ok,no)=>{im.onload=ok;im.onerror=no});
  const v=document.createElement('canvas');v.width=W;v.height=HH;const g=v.getContext('2d');
